@@ -559,7 +559,7 @@ class Optgeom(BlockBASE):
         # The sequence of keywords should follow rules in the manual
         # Read inputbase.py for the definition of dict values
         opttype = ['FULLOPTG', 'CELLONLY', 'INTREDUN', 'ITATOCEL', 'CVOLOPT']
-        hess = ['HESSIDEN', 'HESSMOD1', 'HESSMOD2', 'HESSNUM']
+        hess = ['HESSIDEN', 'HESSMOD1', 'HESSMOD2', 'HESSNUM', 'HESSFREQ', 'HESSOPT']
         dic = {
             'FULLOPTG'    : [None, False, opttype],
             'FULLOPTG'    : [None, False, opttype],
@@ -571,6 +571,8 @@ class Optgeom(BlockBASE):
             'HESSMOD1'    : [None, False, hess],
             'HESSMOD2'    : [None, False, hess],
             'HESSNUM'     : [None, False, hess],
+            'HESSFREQ'    : [None, False, hess],
+            'HESSOPT'     : [None, False, hess],
             'TOLDEG'      : [None, False, []],
             'TOLDEX'      : [None, False, []],
             'TOLDEE'      : [None, False, []],
@@ -629,6 +631,14 @@ class Optgeom(BlockBASE):
 
     def hessnum(self, hessnum=''):
         super().assign_keyword('HESSNUM', [], hessnum); return self
+
+    def hessfreq(self, hessfreq=''):
+        """Initial Hessian from HESSFREQ.DAT, from io.hessian.write_model_hessian"""
+        super().assign_keyword('HESSFREQ', [], hessfreq); return self
+
+    def hessopt(self, hessopt=''):
+        """Initial Hessian from HESSOPT.DAT of prev. opt"""
+        super().assign_keyword('HESSOPT', [], hessopt); return self
 
     def toldeg(self, TG=0.0003):
         super().assign_keyword('TOLDEG', [1,], TG); return self

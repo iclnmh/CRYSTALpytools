@@ -2687,37 +2687,11 @@ class Phonopy():
             phonopyfile (str): The output name
 
         """
-        import re
-        import numpy as np
-        from CRYSTALpytools.units import H_to_eV, angstrom_to_au
+        from CRYSTALpytools.io.hessian import read_HESSFREQ
+        from CRYSTALpytools.io.phonopy import write_FC
 
         # Note: Phonopy requires mass unweighted Hessian
-        # Read hessfreq.dat
-        file = open(hessfile, 'r')
-        data = file.read()
-        file.close()
-
-        hess = np.array(data.strip().split(), dtype=float)
-        natom = int((len(hess) / 9)**0.5)
-
-        hess = np.reshape(hess, [3*natom, 3*natom], order='F')
-        hess = angstrom_to_au(angstrom_to_au(H_to_eV(hess))) # Hartree.Bohr^-2 to eV.Angstrom^-2
-        # Symmstrize Hessian with its lower half - Important. To address the print issue of HESSFREQ.DAT
-        for i in range(3*natom):
-            for j in range(i+1, 3*natom):
-                hess[i, j] = hess[j, i]
-
-        # Write force_constants
-        file = open(phonopyfile, 'w')
-        file.write('%4i%4i\n' % (natom, natom))
-        for i in range(natom):
-            for j in range(natom):
-                file.write('%4i%4i\n' % (i + 1, j + 1))
-                dynamic = hess[int(3 * i):int(3 * i + 3), int(3 * j):int(3 * j + 3)]
-                for d in dynamic:
-                    file.write('%22.15f%22.15f%22.15f\n' % (d[0], d[1], d[2]))
-
-        file.close()
+        write_FC(read_HESSFREQ(hessfile), phonopyfile)
 
 
 class Output():
