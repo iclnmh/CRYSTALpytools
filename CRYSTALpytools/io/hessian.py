@@ -42,16 +42,24 @@ def write_HESSFREQ(hess, file='HESSFREQ.DAT', eigen_floor=None):
     Args:
         hess (array): 3N\\*3N mass-unweighted Hessian. Unit: eV, Ang
         file (str): Output 
-        eigen_floor (float|None): if set in eV, Ang lower softw modes are raised to the floor making a +ve def set. 
-            trasnlations also lifter (CRYSTAL projects out).
+        eigen_floor (float|None): if set (eV/Ang^2), rigid translations are projected
+            out (eigenvalue 0, as in a CRYSTAL HESSFREQ.DAT) and in the remaining space
+            negative eigenvalues are replaced by their magnitude and those below the
+            floor raised to it, giving a positive definite internal Hessian.
     Returns:
         None
     """
     hess = np.array(hess, dtype=float, ndmin=2)
     hess = (hess + hess.T) / 2
     if eigen_floor is not None:
-        eigv, eigt = np.linalg.eigh(hess)
-        hess = eigt @ np.diag(np.maximum(eigv, eigen_floor)) @ eigt.T
+        nmode = hess.shape[0]
+        trans = np.zeros([nmode, 3])
+        for i in range(3): trans[i::3, i] = (3/nmode)**0.5   # orthonormal translations
+        proj = np.eye(nmode) - trans @ trans.T
+        eigv, eigt = np.linalg.eigh(proj @ hess @ proj)
+        eigv = np.maximum(np.abs(eigv), eigen_floor)
+        eigv[np.argsort(np.linalg.norm(trans.T @ eigt, axis=0))[-3:]] = 0.  # translations
+        hess = eigt @ np.diag(eigv) @ eigt.T
     hess = eV_to_H(au_to_angstrom(au_to_angstrom(hess)))  # eV/A^2 -> Ha/Bohr^2
     data = hess.flatten(order='F')
     with open(file, 'w') as f:
@@ -66,18 +74,13 @@ def get_ase_hessian(atoms, calc=None, delta=0.01, name='hessian_fd'):
     otherwise central finite differences of forces by ``ase.vibrations``
     (works with any calculator, e.g. GULP).
 
-    NB:
-
-        For periodic systems this is the G-point force constant
-        matrix as in ``HESSFREQ.DAT``.
-
     Args:
-        atoms (Atoms): ASE atoms. Its atom order must follow CRYSTAL's.
+        atoms (Atoms): ASE atoms with atom order as in CRYSTAL
         calc (Calculator): ASE calculator. If None, use ``atoms.calc``.
-        delta (float): Finite displacement, in Ang, 
+        delta (float): Finite displacement for numerical deriv, in Ang, 
         name (str): Cache directory of ``ase.vibrations``.
     Returns:
-        hess (array): 3N\\*3N Hessian. Unit: eV, Ang
+        hess (array): 3N\\*3N Hessian. Unit: eV / A^2
     """
     atoms = atoms.copy()
     atoms.calc = calc if calc is not None else atoms.calc
@@ -94,11 +97,11 @@ def get_ase_hessian(atoms, calc=None, delta=0.01, name='hessian_fd'):
     return hess
 
 
-def write_model_hessian(atoms, calc=None, file='HESSFREQ.DAT', eigen_floor=1e-2, **kwargs):
+def write_model_hessian(atoms, calc=None, file='HESSFREQ.DAT', eigen_floor=0.1, **kwargs):
     """Compute model Hessian with ASE and write as HESSFREQ.DAT
 
     Args:
-        atoms (Atoms): ASE atoms, in CRYSTAL atom order and orientation, e.g.
+        atoms (Atoms): ASE atoms in CRYSTAL atom order and orientation, e.g.
             from convert.cry_out2ase or convert.cry_gui2ase`.
         calc (Calculator): ASE calculator. If None, use ``atoms.calc``.
         file (str): Output name.

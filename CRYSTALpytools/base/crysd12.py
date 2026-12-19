@@ -558,11 +558,12 @@ class Optgeom(BlockBASE):
         ed = 'ENDOPT\n'
         # The sequence of keywords should follow rules in the manual
         # Read inputbase.py for the definition of dict values
-        opttype = ['FULLOPTG', 'CELLONLY', 'INTREDUN', 'ITATOCEL', 'CVOLOPT']
+        opttype = ['FULLOPTG', 'ATOMONLY', 'CELLONLY', 'INTREDUN', 'ITATOCEL', 'CVOLOPT']
         hess = ['HESSIDEN', 'HESSMOD1', 'HESSMOD2', 'HESSNUM', 'HESSFREQ', 'HESSOPT']
         dic = {
             'FULLOPTG'    : [None, False, opttype],
             'FULLOPTG'    : [None, False, opttype],
+            'ATOMONLY'    : [None, False, opttype],
             'CELLONLY'    : [None, False, opttype],
             'INTREDUN'    : [None, False, opttype],
             'ITATOCEL'    : [None, False, opttype],
@@ -607,6 +608,9 @@ class Optgeom(BlockBASE):
 
     def fulloptg(self, fulloptg=''):
         super().assign_keyword('FULLOPTG', [], fulloptg); return self
+
+    def atomonly(self, atomonly=''):
+        super().assign_keyword('ATOMONLY', [], atomonly); return self
 
     def cellonly(self, cellonly=''):
         super().assign_keyword('CELLONLY', [], cellonly); return self
