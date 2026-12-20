@@ -1,0 +1,20 @@
+Urea: FREQCALC at final geometry of urea_dist2_atom_hessmod2
+EXTERNAL
+FREQCALC
+END
+BASISSET 
+6-31G**
+DFT
+PBE-D3
+END
+TOLINTEG
+7 7 7 7 18
+SHRINK
+4 4
+FMIXING
+30
+TOLDEE
+7
+LEVSHIFT
+6 1
+END

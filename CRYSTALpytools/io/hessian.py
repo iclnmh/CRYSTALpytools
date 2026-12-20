@@ -44,8 +44,8 @@ def write_HESSFREQ(hess, file='HESSFREQ.DAT', eigen_floor=None):
         file (str): Output 
         eigen_floor (float|None): if set (eV/Ang^2), rigid translations are projected
             out (eigenvalue 0, as in a CRYSTAL HESSFREQ.DAT) and in the remaining space
-            negative eigenvalues are replaced by their magnitude and those below the
-            floor raised to it, giving a positive definite internal Hessian.
+            eigenvalues are replaced by sqrt(eig**2 + floor**2): positive, ordered and
+            never degenerate at the floor, giving a positive definite internal Hessian.
     Returns:
         None
     """
@@ -57,7 +57,7 @@ def write_HESSFREQ(hess, file='HESSFREQ.DAT', eigen_floor=None):
         for i in range(3): trans[i::3, i] = (3/nmode)**0.5   # orthonormal translations
         proj = np.eye(nmode) - trans @ trans.T
         eigv, eigt = np.linalg.eigh(proj @ hess @ proj)
-        eigv = np.maximum(np.abs(eigv), eigen_floor)
+        eigv = np.sqrt(eigv**2 + eigen_floor**2)  # smooth floor, no exact degeneracies
         eigv[np.argsort(np.linalg.norm(trans.T @ eigt, axis=0))[-3:]] = 0.  # translations
         hess = eigt @ np.diag(eigv) @ eigt.T
     hess = eV_to_H(au_to_angstrom(au_to_angstrom(hess)))  # eV/A^2 -> Ha/Bohr^2
